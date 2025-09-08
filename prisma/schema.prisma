@@ -10,11 +10,11 @@ generator client {
 
 model User {
   id        Int      @id @default(autoincrement())
-  name      String
+  username  String   @unique
   email     String   @unique
   password  String   
-  phone     String?
-  address   String?  
+  phone     String
+  address   String?
   orders    Order[]  
   cart      Cart?
   reviews   Review[]
@@ -51,14 +51,14 @@ model Product {
   imageUrl    String?
   category    Category  @relation(fields: [categoryId], references: [id])
   categoryId  Int
-  createdBy   Admin     @relation(fields: [createdById], references: [id]) 
-  createdById Int
   orders      OrderItem[]
   cartItems   CartItem[]
   reviews     Review[]
   wishlist    Wishlist[]
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+  updatedById Int
+  updatedBy   Admin @relation(fields: [updatedById], references: [id])
 }
 
 model Cart {
