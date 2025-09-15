@@ -1,5 +1,5 @@
 import bcrypt from 'bcrypt';
-import { DatabaseError } from "./errors.js";
+import { DatabaseError, ValidationError } from "./errors.js";
 import jwt from 'jsonwebtoken';
 
 
@@ -33,3 +33,13 @@ export const comparePassword = async (paintextpassword: string, hash: string) =>
     }
 }
 
+
+export const verifyJWT = async (token: string) => {
+    try {
+        const result = jwt.verify(token, process.env.JWT_SECRET || 'Pleasedontchangemypassword@')
+        return result;
+    } catch (error) {
+        console.log("JWT verification failed:", error);
+        throw new ValidationError("Failed to verify token");
+    }
+}

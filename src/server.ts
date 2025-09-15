@@ -3,6 +3,10 @@ import dotenv from "dotenv";
 import { productRoutes } from "./router/productRouter.js";
 import * as errorsHandler from "../utils/errors.js";
 import { userRoutes } from "./router/userRouters.js";
+import { adminRoutes } from "./router/adminRouter.js";
+import { cartRoutes } from "./router/cartRouter.js";
+import { reviewRoutes } from "./router/reviewRouter.js";
+import { orderRoutes } from "./router/orderRouter.js";
 
 dotenv.config({path: '.env'});
 const PORT = process.env.PORT || 3000;
@@ -12,6 +16,10 @@ const PORT = process.env.PORT || 3000;
 const app = new Elysia()
   .mount("/api/v1/products", productRoutes)
   .mount("/api/v1/users", userRoutes)
+  .mount("/api/v1/admins", adminRoutes)
+  .mount("/api/v1/cart", cartRoutes)
+  .mount("/api/v1/reviews", reviewRoutes)
+  .mount("/api/v1/orders", orderRoutes)
 
   .all("*", ({ set, request }) => {
     set.status = 404;

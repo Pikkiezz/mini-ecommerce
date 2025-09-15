@@ -2,8 +2,8 @@ import { db } from "../db/db.js";
 import type { CreateUserBody } from "../types/types.js";
 import { validatePhoneNumber } from "../../utils/validators.js";
 import {ValidationError,NotFoundError,DatabaseError} from "../../utils/errors.js";
-import { hashPassword, generateJWT, comparePassword } from "../../utils/encrypt.js";
-import type { LoginUserBody } from "../types/types.js";
+import { hashPassword, generateJWT, comparePassword, verifyJWT } from "../../utils/encrypt.js";
+import type { LoginUserBody, Headers } from "../types/types.js";
 
 // ------------ Auth Services --------
 
@@ -64,7 +64,7 @@ export const signUpUser = async ({ body }: { body: CreateUserBody }) => {
 
 
 // Login User
-export const logInUser = async ({ body }: { body: LoginUserBody }) => {
+export const logInUser = async ({ body, set }: { body: LoginUserBody, set?: any }) => {
   if (!body.username && !body.email) {
     throw new ValidationError("Username or email is required");
   }
@@ -89,7 +89,19 @@ export const logInUser = async ({ body }: { body: LoginUserBody }) => {
     throw new ValidationError("Invalid password");
   }
   
-  const token = await generateJWT({ username: response.username, email: response.email });
+  const token = await generateJWT({ 
+    userId: response.id,
+    username: response.username, 
+    email: response.email 
+  });
+  
+  // Set token in cookie
+  if (set) {
+    set.headers = {
+      ...set.headers,
+      'Set-Cookie': `userToken=${token}; HttpOnly; Secure; SameSite=Strict; Max-Age=86400; Path=/`
+    };
+  }
   
   return {
     status: "success",
@@ -98,6 +110,42 @@ export const logInUser = async ({ body }: { body: LoginUserBody }) => {
     data: response,
   };
 }
+
+// ------------ Verify Token Services --------
+
+
+export const verifyTokenUser = async ({ headers }: { headers: Headers }) => {
+  console.log("�� verifyToken called"); // เพิ่ม log นี้
+  console.log("Headers:", headers.authorization); // ดู headers ที่ส่งมา
+  
+  try {
+    if (!headers.authorization) {
+      console.log("No authorization header");
+      throw new ValidationError("Access token required");
+    }
+
+    const token = headers.authorization.split(" ")[1];
+
+    const tokenValid = await verifyJWT(token as string);
+    if (!tokenValid) {
+      throw new ValidationError("Invalid token");
+    }
+  
+    console.log("Token valid:", tokenValid);
+    return {
+      status: "success",
+      message: "Token verified successfully",
+      data: tokenValid,
+    };
+  
+  } catch (error) {
+    if (error && typeof error === 'object' && 'name' in error && error.name === 'TokenExpiredError') {
+      console.log("Token expired at:", error && typeof error === 'object' && 'expiredAt' in error && error.expiredAt);
+    }
+    console.log("Error in verifyToken:", error);
+    throw error;
+  }
+};
 
 
 

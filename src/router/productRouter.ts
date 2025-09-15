@@ -1,21 +1,11 @@
 import { Elysia } from "elysia";
 import * as productService from "../service/productService.js";
 import { handleAsyncRoute } from "../../utils/routeHelpers.js";
+import * as userServices from "../service/userServices.js";
+import { checkIdMiddleware, verifyUserTokenMiddleware } from "../../utils/middleware.js";
 
-// Middleware to check ID validation
-export const checkIdMiddleware = () => (app: Elysia) => app
-  .onBeforeHandle(({ params, set }: { params: any, set: any }) => {
-    try {
-      if (!params || !params.id) {
-        set.status = 400;
-        return { status: "fail", message: "ID parameter is required" };
-      }
-      productService.checkId({ params: { id: params.id } });
-    } catch (error) {
-      set.status = 400;
-      return { status: "fail", message: "Invalid ID parameter" };
-    }
-  });
+
+
 
 
 export let latestRequestTime= "";
@@ -38,16 +28,22 @@ export const simpleLogger = () => (app: Elysia) => app
 
 export const productRoutes = new Elysia()
     .use(simpleLogger())
-
+    
+    // Public routes 
     .group("/", app => app
       .get("", handleAsyncRoute(() => productService.getAllProducts()))
-      .post("", handleAsyncRoute(({ body }) => productService.addProduct({ body })))
+      .post("/search", handleAsyncRoute(({ body }) => productService.searchProductByName({ body })))
     )
 
-    .post("/search", handleAsyncRoute(({ body }) => productService.searchProductByName({ body })))
-
+    // Protected routes 
+    .group("/", app => app
+      .use(verifyUserTokenMiddleware())
+      .post("", handleAsyncRoute(({ body }) => productService.addProduct({ body })))
+    )
     
+    // Protected routes with ID validation
     .group("/:id", app => app
+      .use(verifyUserTokenMiddleware())
       .use(checkIdMiddleware())
       .get("", handleAsyncRoute(({ params }) => productService.getProductById({ params })))
       .patch("", handleAsyncRoute(({ body, params }) => productService.updateProductById({ params, body })))

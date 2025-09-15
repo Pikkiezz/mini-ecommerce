@@ -1,27 +1,24 @@
-import * as fs from "fs";
 import { latestRequestTime } from "../router/productRouter.js";
 import { db } from "../db/db.js";
 import type { CreateProductBody, ProductResponse } from "../types/types.js";
 import { ValidationError, NotFoundError, DatabaseError } from "../../utils/errors.js";
 
-// const mockData = JSON.parse(fs.readFileSync("./testProduct.json", "utf8"));
-
-export const checkId = ({ params }: { params: { id: string } }) => {
-  try {
-    const id = params.id;
-    if (!id || isNaN(Number(id)) || Number(id) < 0) {
-      throw new ValidationError("Invalid ID parameter");
-    }
-
-    return { message: "ID is valid" };
-  } catch (error) {
-    throw error;
-  }
-};
 
 export const getAllProducts = async () => {
   try {
     let response = await db.product.findMany();
+    let popularProducts = await db.product.findMany({
+      orderBy: {
+        stock: "desc",
+      },
+      take: 10,
+    });
+    let newProducts = await db.product.findMany({
+      orderBy: {
+        createdAt: "desc",
+      },
+      take: 10,
+    });
     console.log(response);
     if (!response) {
       throw new NotFoundError("No products found");
@@ -29,7 +26,11 @@ export const getAllProducts = async () => {
       return {
         status: "success",
         requestTime: latestRequestTime,
-        data: response,
+        data: {
+          response,
+          popularProducts,
+          newProducts, 
+        },
       };
     }
   } catch (error) {

@@ -25,9 +25,11 @@ model User {
 
 model Admin {
   id        Int      @id @default(autoincrement())
-  name      String
+  username      String   @unique
   email     String   @unique
   password  String   
+  phone     String
+  address   String?
   products  Product[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -150,12 +152,4 @@ model Wishlist {
   product   Product  @relation(fields: [productId], references: [id])
   productId Int
   createdAt DateTime @default(now())
-}
-
-enum OrderStatus {
-  PENDING   
-  PAID      
-  SHIPPED   
-  COMPLETED 
-  CANCELED  
 }
